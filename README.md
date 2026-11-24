@@ -16,3 +16,18 @@ This project strictly follows primitive procedural programming concepts:
 g++ -std=c++17 -Wall -Wextra -Iinclude src/core/*.cpp -o last_train
 ./last_train
 ```
+
+## Commands
+
+- `move F R`: Move to a floor and room
+- `inspect`: Inspect the current room
+- `collect SYMBOL`: Collect an item from the current room
+- `use SYMBOL`: Use an item in inventory
+- `cabinet 427`: Enter the cabinet code
+- `status`: Show objectives
+- `map`: Show the building map
+- `objectives`: Show the objective checklist
+- `save`: Save to `out/savegame.txt`
+- `load`: Load from `out/savegame.txt`
+- `help`: Show the command list
+- `quit`: End the game
