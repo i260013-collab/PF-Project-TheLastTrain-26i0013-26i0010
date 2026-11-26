@@ -5,11 +5,28 @@
 
 using namespace std;
 
+static const char* getRoomName(int floor, int room) {
+    static const char* roomNames[NUM_FLOORS][ROOMS_PER_FLOOR] = {
+        {"Entrance Lobby", "Reception", "Waiting Area", "Utility Room"},
+        {"Lounge", "Archive", "Lab", "Meeting Room"},
+        {"Stairwell Annex", "Security Vestibule", "Animal Room", "Control Room"},
+        {"First Aid Station", "Medical Room", "Maintenance Corridor", "Office"},
+        {"Security Room", "Train Boarding Platform", "Storage Room", "Observation Deck"}
+    };
+
+    if (floor < 1 || floor > NUM_FLOORS ||
+        room < 1 || room > ROOMS_PER_FLOOR) {
+        return "Unknown Room";
+    }
+    return roomNames[floor - 1][room - 1];
+}
+
 void renderDashboard(int playerFloor, int playerRoom, int energy, int time, int score,
                      const char inventory[MAX_INVENTORY_CAPACITY], int inventoryCount,
                      int emergencyTripsLeft) {
     cout << "\n========================================\n";
-    cout << " LOCATION: F" << playerFloor << "-R" << playerRoom << "\n";
+    cout << " LOCATION: F" << playerFloor << "-R" << playerRoom
+         << " - " << getRoomName(playerFloor, playerRoom) << "\n";
     cout << " Energy: " << energy << "   Time: " << time << "   Score: " << score << "\n";
     cout << " Emergency trips: " << emergencyTripsLeft << "\n";
     cout << " Inventory (" << inventoryCount << "/" << MAX_INVENTORY_CAPACITY << "): ";
