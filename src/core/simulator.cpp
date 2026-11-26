@@ -286,10 +286,15 @@ bool handleCollectCommand(char itemSymbol, int currentFloor, int currentRoom,
             return false;
         }
         removeEntity(roomEntities, entityCount, currentFloor, currentRoom, itemSymbol);
-        emergencyTripsLeft = 3;
+        if (objectives[OBJ_FUSE_INSTALLED]) {
+            emergencyTripsLeft = 0;
+            cout << "Emergency Access Card collected, but Lift 2 is already repaired; no emergency trips are available.\n";
+        } else {
+            emergencyTripsLeft = 3;
+            cout << "Emergency Access Card collected: 3 emergency Lift 2 trips available.\n";
+        }
         applyResourceDelta(energy, time, COST_ITEM_PICKUP_ENERGY,
                            COST_ITEM_PICKUP_TIME);
-        cout << "Emergency Access Card collected: 3 emergency Lift 2 trips available.\n";
         return true;
     }
 
@@ -330,7 +335,7 @@ bool handleCollectCommand(char itemSymbol, int currentFloor, int currentRoom,
 bool handleUseCommand(char itemSymbol, int currentFloor, int currentRoom,
                       int& energy, int& time, int& score,
                       char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
-                      bool objectives[NUM_OBJECTIVES]) {
+                      bool objectives[NUM_OBJECTIVES], int& emergencyTripsLeft) {
     if (!hasItem(inventory, inventoryCount, itemSymbol)) {
         cout << "That item is not in your inventory.\n";
         return false;
@@ -350,8 +355,9 @@ bool handleUseCommand(char itemSymbol, int currentFloor, int currentRoom,
     } else if (itemSymbol == ENT_FUSE) {
         if (currentFloor == 3 && currentRoom == 4) {
             if (installFuseControlPanel(inventory, inventoryCount,
-                                        objectives, score)) {
+                                        objectives, score, emergencyTripsLeft)) {
                 cout << "Fuse installed. Lift 2 is now active.\n";
+                cout << "Unused emergency trips have expired.\n";
             } else {
                 cout << "The fuse is already installed.\n";
                 return false;
@@ -579,7 +585,7 @@ void runSimulation(int& playerFloor, int& playerRoom,
             } else {
                 handleUseCommand(itemSymbolText[0], playerFloor, playerRoom,
                                  energy, time, score, inventory,
-                                 inventoryCount, objectives);
+                                 inventoryCount, objectives, emergencyTripsLeft);
             }
         } else if (command == "cabinet") {
             string code;

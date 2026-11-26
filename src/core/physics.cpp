@@ -120,7 +120,8 @@ bool canTraverse(int targetFloor, int targetRoom, char connType,
             hasItem(inventory, inventoryCount, ENT_LIFT_PASS)) {
             return true;
         }
-        return emergencyTripsLeft > 0 &&
+        return !lift2Operational &&
+               emergencyTripsLeft > 0 &&
                hasItem(inventory, inventoryCount, ENT_EMERGENCY_CARD);
     }
     return true;

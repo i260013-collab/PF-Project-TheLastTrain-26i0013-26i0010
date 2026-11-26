@@ -346,6 +346,9 @@ bool loadGameStateFromFile(const char* filename,
             }
         }
     }
+    if (!invalidState && objectives[OBJ_FUSE_INSTALLED]) {
+        emergencyTripsLeft = 0;
+    }
     return !invalidState;
 }
 
