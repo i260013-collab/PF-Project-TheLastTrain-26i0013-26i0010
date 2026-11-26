@@ -191,118 +191,115 @@ bool handleInspectCommand(int currentFloor, int currentRoom,
     return true;
 }
 
-bool handleCollectCommand(char itemSymbol, int currentFloor, int currentRoom,
-                          int& energy, int& time, int& score,
-                          char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
-                          int& entityCount,
-                          char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
-                          bool objectives[NUM_OBJECTIVES], int& emergencyTripsLeft) {
-    if (!isEntityInRoom(itemSymbol, currentFloor, currentRoom,
-                        roomEntities, entityCount)) {
-        cout << "That item is not in this room.\n";
+static bool collectPassenger(int currentFloor, int currentRoom,
+                             int& energy, int& time, int& score,
+                             char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                             int& entityCount,
+                             char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
+                             bool objectives[NUM_OBJECTIVES]) {
+    if (!hasItem(inventory, inventoryCount, ENT_MEDICAL_KIT)) {
+        cout << "The passenger needs the Medical Kit before rescue.\n";
         return false;
     }
 
-    if (itemSymbol == ENT_CONTROL_PANEL) {
-        cout << "The control panel is a fixed fixture, not a collectible. Use the fuse here.\n";
+    removeEntity(roomEntities, entityCount, currentFloor, currentRoom, ENT_PASSENGER);
+    removeItem(inventory, inventoryCount, ENT_MEDICAL_KIT);
+    applyResourceDelta(energy, time, COST_ITEM_PICKUP_ENERGY,
+                       COST_ITEM_PICKUP_TIME);
+    if (!objectives[OBJ_PASSENGER_RESCUED]) {
+        objectives[OBJ_PASSENGER_RESCUED] = true;
+        applyScoreDelta(score, SCORE_RESCUE_PASSENGER);
+    }
+    cout << "Passenger rescued.\n";
+    return true;
+}
+
+static bool collectCat(int currentFloor, int currentRoom,
+                       int& energy, int& time, int& score,
+                       char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                       int& entityCount,
+                       char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
+                       bool objectives[NUM_OBJECTIVES]) {
+    if (!hasItem(inventory, inventoryCount, ENT_CAT_CARRIER)) {
+        cout << "You found the cat, but need the cat carrier first.\n";
         return false;
     }
 
-    if (itemSymbol == ENT_CLUE_4 ||
-        itemSymbol == ENT_CLUE_2 ||
-        itemSymbol == ENT_CLUE_7) {
-        cout << "Clue digits are discovered by inspecting the room.\n";
-        return false;
+    removeItem(inventory, inventoryCount, ENT_CAT_CARRIER);
+    removeEntity(roomEntities, entityCount, currentFloor, currentRoom, ENT_CAT);
+    applyResourceDelta(energy, time, COST_ITEM_PICKUP_ENERGY,
+                       COST_ITEM_PICKUP_TIME);
+    if (!objectives[OBJ_CAT_SECURED]) {
+        objectives[OBJ_CAT_SECURED] = true;
+        applyScoreDelta(score, SCORE_SECURE_CAT);
     }
+    cout << "Cat secured in the carrier.\n";
+    return true;
+}
 
-    if (itemSymbol == ENT_PASSENGER) {
-        if (!hasItem(inventory, inventoryCount, ENT_MEDICAL_KIT)) {
-            cout << "The passenger needs the Medical Kit before rescue.\n";
-            return false;
-        }
-        removeEntity(roomEntities, entityCount, currentFloor, currentRoom, itemSymbol);
-        removeItem(inventory, inventoryCount, ENT_MEDICAL_KIT);
-        applyResourceDelta(energy, time, COST_ITEM_PICKUP_ENERGY,
+static bool collectResourceItem(char itemSymbol, int currentFloor, int currentRoom,
+                                int& energy, int& time,
+                                char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                                int& entityCount) {
+    removeEntity(roomEntities, entityCount, currentFloor, currentRoom, itemSymbol);
+    if (itemSymbol == ENT_ENERGY_PACK) {
+        applyResourceDelta(energy, time,
+                           BONUS_ENERGY_PACK + COST_ITEM_PICKUP_ENERGY,
                            COST_ITEM_PICKUP_TIME);
-        if (!objectives[OBJ_PASSENGER_RESCUED]) {
-            objectives[OBJ_PASSENGER_RESCUED] = true;
-            applyScoreDelta(score, SCORE_RESCUE_PASSENGER);
-        }
-        cout << "Passenger rescued.\n";
-        return true;
-    }
-
-    if (itemSymbol == ENT_CAT) {
-        if (!hasItem(inventory, inventoryCount, ENT_CAT_CARRIER)) {
-            cout << "You found the cat, but need the cat carrier first.\n";
-            return false;
-        }
-        removeItem(inventory, inventoryCount, ENT_CAT_CARRIER);
-        removeEntity(roomEntities, entityCount, currentFloor, currentRoom, itemSymbol);
-        applyResourceDelta(energy, time, COST_ITEM_PICKUP_ENERGY,
+        cout << "Energy Pack collected: restored 25 Energy.\n";
+    } else if (itemSymbol == ENT_EMERGENCY_TOOLKIT) {
+        applyResourceDelta(energy, time,
+                           BONUS_EMERGENCY_TOOLKIT + COST_ITEM_PICKUP_ENERGY,
                            COST_ITEM_PICKUP_TIME);
-        if (!objectives[OBJ_CAT_SECURED]) {
-            objectives[OBJ_CAT_SECURED] = true;
-            applyScoreDelta(score, SCORE_SECURE_CAT);
-        }
-        cout << "Cat secured in the carrier.\n";
-        return true;
-    }
-
-    if (itemSymbol == ENT_CABINET_TRAIN_KEY && !objectives[OBJ_CABINET_UNLOCKED]) {
-        cout << "The cabinet is locked. Enter the three-digit code first.\n";
-        return false;
-    }
-
-    if (itemSymbol == ENT_ENERGY_PACK ||
-        itemSymbol == ENT_EMERGENCY_TOOLKIT ||
-        itemSymbol == ENT_OBSERVATION_TOKEN) {
-        removeEntity(roomEntities, entityCount, currentFloor, currentRoom, itemSymbol);
-        if (itemSymbol == ENT_ENERGY_PACK) {
-            applyResourceDelta(energy, time,
-                               BONUS_ENERGY_PACK + COST_ITEM_PICKUP_ENERGY,
-                               COST_ITEM_PICKUP_TIME);
-            cout << "Energy Pack collected: restored 25 Energy.\n";
-        } else if (itemSymbol == ENT_EMERGENCY_TOOLKIT) {
-            applyResourceDelta(energy, time,
-                               BONUS_EMERGENCY_TOOLKIT + COST_ITEM_PICKUP_ENERGY,
-                               COST_ITEM_PICKUP_TIME);
-            cout << "Emergency Toolkit collected: restored 15 Energy.\n";
-        } else {
-            applyResourceDelta(energy, time, COST_ITEM_PICKUP_ENERGY,
-                               BONUS_OBSERVATION_TOKEN + COST_ITEM_PICKUP_TIME);
-            cout << "Observation Token collected: restored 15 Time.\n";
-        }
-        return true;
-    }
-
-    if (itemSymbol == ENT_EMERGENCY_CARD) {
-        if (inventoryCount >= MAX_INVENTORY_CAPACITY) {
-            cout << "Your inventory is full.\n";
-            return false;
-        }
-        if (!addItem(inventory, inventoryCount, itemSymbol)) {
-            cout << "The item could not be collected.\n";
-            return false;
-        }
-        removeEntity(roomEntities, entityCount, currentFloor, currentRoom, itemSymbol);
-        if (objectives[OBJ_FUSE_INSTALLED]) {
-            emergencyTripsLeft = 0;
-            cout << "Emergency Access Card collected, but Lift 2 is already repaired; no emergency trips are available.\n";
-        } else {
-            emergencyTripsLeft = 3;
-            cout << "Emergency Access Card collected: 3 emergency Lift 2 trips available.\n";
-        }
+        cout << "Emergency Toolkit collected: restored 15 Energy.\n";
+    } else {
         applyResourceDelta(energy, time, COST_ITEM_PICKUP_ENERGY,
-                           COST_ITEM_PICKUP_TIME);
-        return true;
+                           BONUS_OBSERVATION_TOKEN + COST_ITEM_PICKUP_TIME);
+        cout << "Observation Token collected: restored 15 Time.\n";
     }
+    return true;
+}
 
+static bool collectEmergencyCard(int currentFloor, int currentRoom,
+                                 int& energy, int& time,
+                                 char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                                 int& entityCount,
+                                 char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
+                                 bool objectives[NUM_OBJECTIVES],
+                                 int& emergencyTripsLeft) {
     if (inventoryCount >= MAX_INVENTORY_CAPACITY) {
         cout << "Your inventory is full.\n";
         return false;
     }
+    if (!addItem(inventory, inventoryCount, ENT_EMERGENCY_CARD)) {
+        cout << "The item could not be collected.\n";
+        return false;
+    }
 
+    removeEntity(roomEntities, entityCount, currentFloor, currentRoom,
+                 ENT_EMERGENCY_CARD);
+    if (objectives[OBJ_FUSE_INSTALLED]) {
+        emergencyTripsLeft = 0;
+        cout << "Emergency Access Card collected, but Lift 2 is already repaired; no emergency trips are available.\n";
+    } else {
+        emergencyTripsLeft = 3;
+        cout << "Emergency Access Card collected: 3 emergency Lift 2 trips available.\n";
+    }
+    applyResourceDelta(energy, time, COST_ITEM_PICKUP_ENERGY,
+                       COST_ITEM_PICKUP_TIME);
+    return true;
+}
+
+static bool collectInventoryItem(char itemSymbol, int currentFloor, int currentRoom,
+                                 int& energy, int& time, int& score,
+                                 char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                                 int& entityCount,
+                                 char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
+                                 bool objectives[NUM_OBJECTIVES]) {
+    if (inventoryCount >= MAX_INVENTORY_CAPACITY) {
+        cout << "Your inventory is full.\n";
+        return false;
+    }
     if (!addItem(inventory, inventoryCount, itemSymbol)) {
         cout << "The item could not be collected.\n";
         return false;
@@ -332,6 +329,135 @@ bool handleCollectCommand(char itemSymbol, int currentFloor, int currentRoom,
     return true;
 }
 
+bool handleCollectCommand(char itemSymbol, int currentFloor, int currentRoom,
+                          int& energy, int& time, int& score,
+                          char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                          int& entityCount,
+                          char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
+                          bool objectives[NUM_OBJECTIVES], int& emergencyTripsLeft) {
+    if (!isEntityInRoom(itemSymbol, currentFloor, currentRoom,
+                        roomEntities, entityCount)) {
+        cout << "That item is not in this room.\n";
+        return false;
+    }
+
+    if (itemSymbol == ENT_CONTROL_PANEL) {
+        cout << "The control panel is a fixed fixture, not a collectible. Use the fuse here.\n";
+        return false;
+    }
+
+    if (itemSymbol == ENT_CLUE_4 ||
+        itemSymbol == ENT_CLUE_2 ||
+        itemSymbol == ENT_CLUE_7) {
+        cout << "Clue digits are discovered by inspecting the room.\n";
+        return false;
+    }
+
+    if (itemSymbol == ENT_PASSENGER) {
+        return collectPassenger(currentFloor, currentRoom, energy, time, score,
+                                roomEntities, entityCount, inventory,
+                                inventoryCount, objectives);
+    }
+
+    if (itemSymbol == ENT_CAT) {
+        return collectCat(currentFloor, currentRoom, energy, time, score,
+                          roomEntities, entityCount, inventory,
+                          inventoryCount, objectives);
+    }
+
+    if (itemSymbol == ENT_CABINET_TRAIN_KEY && !objectives[OBJ_CABINET_UNLOCKED]) {
+        cout << "The cabinet is locked. Enter the three-digit code first.\n";
+        return false;
+    }
+
+    if (itemSymbol == ENT_ENERGY_PACK ||
+        itemSymbol == ENT_EMERGENCY_TOOLKIT ||
+        itemSymbol == ENT_OBSERVATION_TOKEN) {
+        return collectResourceItem(itemSymbol, currentFloor, currentRoom,
+                                   energy, time, roomEntities, entityCount);
+    }
+
+    if (itemSymbol == ENT_EMERGENCY_CARD) {
+        return collectEmergencyCard(currentFloor, currentRoom, energy, time,
+                                    roomEntities, entityCount, inventory,
+                                    inventoryCount, objectives,
+                                    emergencyTripsLeft);
+    }
+
+    return collectInventoryItem(itemSymbol, currentFloor, currentRoom,
+                                energy, time, score, roomEntities,
+                                entityCount, inventory, inventoryCount,
+                                objectives);
+}
+
+static bool useFuseAtControlPanel(int currentFloor, int currentRoom,
+                                  int& score,
+                                  char inventory[MAX_INVENTORY_CAPACITY],
+                                  int& inventoryCount,
+                                  bool objectives[NUM_OBJECTIVES],
+                                  int& emergencyTripsLeft) {
+    if (currentFloor != 3 || currentRoom != 4) {
+        cout << "Use the fuse at the F3-R4 control panel.\n";
+        return false;
+    }
+
+    if (!installFuseControlPanel(inventory, inventoryCount, objectives, score,
+                                 emergencyTripsLeft)) {
+        cout << "The fuse is already installed.\n";
+        return false;
+    }
+
+    cout << "Fuse installed. Lift 2 is now active.\n";
+    cout << "Unused emergency trips have expired.\n";
+    return true;
+}
+
+static bool useTrainKeyToPrepareTrain(int currentFloor, int currentRoom,
+                                      int& energy, int& time, int& score,
+                                      char inventory[MAX_INVENTORY_CAPACITY],
+                                      int& inventoryCount,
+                                      bool objectives[NUM_OBJECTIVES]) {
+    bool trainReady =
+        objectives[OBJ_TRAIN_KEY] &&
+        currentFloor == 5 && currentRoom == 2 &&
+        objectives[OBJ_MASTER_KEY] &&
+        objectives[OBJ_CLUE_4] &&
+        objectives[OBJ_CLUE_2] &&
+        objectives[OBJ_CLUE_7] &&
+        objectives[OBJ_CABINET_UNLOCKED] &&
+        objectives[OBJ_FUSE_COLLECTED] &&
+        objectives[OBJ_FUSE_INSTALLED] &&
+        objectives[OBJ_LIFT2_ACTIVE] &&
+        objectives[OBJ_LIFT_PASS] &&
+        objectives[OBJ_PASSENGER_RESCUED] &&
+        objectives[OBJ_CAT_CARRIER] &&
+        objectives[OBJ_CAT_SECURED];
+
+    if (!trainReady) {
+        cout << "The train is not ready. Board at F5-R2 and complete all rescue and puzzle objectives first.\n";
+        return false;
+    }
+    if (objectives[OBJ_TRAIN_PREPARED]) {
+        cout << "The train is already prepared.\n";
+        return false;
+    }
+
+    applyResourceDelta(energy, time, COST_ITEM_USE_ENERGY,
+                       COST_ITEM_USE_TIME);
+    if (energy <= 0 || time <= 0) {
+        cout << "Resources ran out before the train could depart.\n";
+        return true;
+    }
+
+    objectives[OBJ_TRAIN_PREPARED] = true;
+    objectives[OBJ_MISSION_WON] = true;
+    applyScoreDelta(score, SCORE_PREPARE_TRAIN);
+    applyScoreDelta(score, SCORE_MISSION_VICTORY);
+    cout << "The train is prepared. Mission accomplished!\n";
+    removeItem(inventory, inventoryCount, ENT_CABINET_TRAIN_KEY);
+    return true;
+}
+
 bool handleUseCommand(char itemSymbol, int currentFloor, int currentRoom,
                       int& energy, int& time, int& score,
                       char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
@@ -353,56 +479,15 @@ bool handleUseCommand(char itemSymbol, int currentFloor, int currentRoom,
         cout << "The Medical Kit is used automatically when rescuing the passenger.\n";
         return false;
     } else if (itemSymbol == ENT_FUSE) {
-        if (currentFloor == 3 && currentRoom == 4) {
-            if (installFuseControlPanel(inventory, inventoryCount,
-                                        objectives, score, emergencyTripsLeft)) {
-                cout << "Fuse installed. Lift 2 is now active.\n";
-                cout << "Unused emergency trips have expired.\n";
-            } else {
-                cout << "The fuse is already installed.\n";
-                return false;
-            }
-        } else {
-            cout << "Use the fuse at the F3-R4 control panel.\n";
+        if (!useFuseAtControlPanel(currentFloor, currentRoom, score, inventory,
+                                   inventoryCount, objectives,
+                                   emergencyTripsLeft)) {
             return false;
         }
     } else if (itemSymbol == ENT_CABINET_TRAIN_KEY) {
-        if (objectives[OBJ_TRAIN_KEY] &&
-            currentFloor == 5 && currentRoom == 2 &&
-            objectives[OBJ_MASTER_KEY] &&
-            objectives[OBJ_CLUE_4] &&
-            objectives[OBJ_CLUE_2] &&
-            objectives[OBJ_CLUE_7] &&
-            objectives[OBJ_CABINET_UNLOCKED] &&
-            objectives[OBJ_FUSE_COLLECTED] &&
-            objectives[OBJ_FUSE_INSTALLED] &&
-            objectives[OBJ_LIFT2_ACTIVE] &&
-            objectives[OBJ_LIFT_PASS] &&
-            objectives[OBJ_PASSENGER_RESCUED] &&
-            objectives[OBJ_CAT_CARRIER] &&
-            objectives[OBJ_CAT_SECURED]) {
-            if (!objectives[OBJ_TRAIN_PREPARED]) {
-                applyResourceDelta(energy, time, COST_ITEM_USE_ENERGY,
-                                   COST_ITEM_USE_TIME);
-                if (energy <= 0 || time <= 0) {
-                    cout << "Resources ran out before the train could depart.\n";
-                    return true;
-                }
-                objectives[OBJ_TRAIN_PREPARED] = true;
-                objectives[OBJ_MISSION_WON] = true;
-                applyScoreDelta(score, SCORE_PREPARE_TRAIN);
-                applyScoreDelta(score, SCORE_MISSION_VICTORY);
-                cout << "The train is prepared. Mission accomplished!\n";
-                removeItem(inventory, inventoryCount, itemSymbol);
-                return true;
-            } else {
-                cout << "The train is already prepared.\n";
-                return false;
-            }
-        } else {
-            cout << "The train is not ready. Board at F5-R2 and complete all rescue and puzzle objectives first.\n";
-            return false;
-        }
+        return useTrainKeyToPrepareTrain(currentFloor, currentRoom, energy,
+                                         time, score, inventory,
+                                         inventoryCount, objectives);
     } else {
         cout << "This item cannot be used by itself.\n";
         return false;
