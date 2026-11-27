@@ -1,0 +1,6 @@
+N
+1
+move 1 4
+move 6 1
+collect ?
+quit

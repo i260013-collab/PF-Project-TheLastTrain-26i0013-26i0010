@@ -1,0 +1,10 @@
+N
+1
+move 1 2
+collect <
+objectives
+save
+move 1 1
+load
+status
+quit
