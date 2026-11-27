@@ -559,6 +559,27 @@ static void printCommandHelp() {
     cout << "  quit           - end the game\n";
 }
 
+static bool initializeNewGame(
+    int& playerFloor, int& playerRoom, int& energy, int& time, int& score,
+    char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
+    bool objectives[NUM_OBJECTIVES], int& emergencyTripsLeft,
+    char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
+    char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+    int entityCounts[NUM_FLOORS][ROOMS_PER_FLOOR]) {
+    if (!loadBuildingMap("data/building.txt", horizontalConn,
+                         roomEntities, entityCounts)) {
+        cout << "Could not reload data/building.txt to start a new game.\n";
+        return false;
+    }
+    if (!loadInitialState("data/initial-state.txt", playerFloor, playerRoom,
+                          energy, time, score, inventory, inventoryCount,
+                          objectives, emergencyTripsLeft)) {
+        cout << "Could not reload data/initial-state.txt to start a new game.\n";
+        return false;
+    }
+    return true;
+}
+
 void runSimulation(int& playerFloor, int& playerRoom,
                    int& energy, int& time, int& score,
                    char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
@@ -566,14 +587,49 @@ void runSimulation(int& playerFloor, int& playerRoom,
                    char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
                    char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
                    int entityCounts[NUM_FLOORS][ROOMS_PER_FLOOR]) {
-    cout << "Choose a starting room on floor 1 (1 to 4): ";
-    int selectedRoom = 1;
     bool canStart = true;
-    if (!(cin >> selectedRoom)) {
-        cout << "Input ended before a starting room was selected.\n";
-        canStart = false;
-        objectives[OBJ_MISSION_FAILED] = true;
-    } else {
+    bool loadedSavedGame = false;
+    bool choiceMade = false;
+    while (!choiceMade) {
+        cout << "Start (N)ew game or (L)oad saved game? ";
+        string choice;
+        if (!(cin >> choice)) {
+            cout << "Input ended before a game mode was selected.\n";
+            return;
+        }
+
+        if (choice == "N" || choice == "n") {
+            canStart = initializeNewGame(
+                playerFloor, playerRoom, energy, time, score,
+                inventory, inventoryCount, objectives, emergencyTripsLeft,
+                horizontalConn, roomEntities, entityCounts);
+            choiceMade = true;
+            if (!canStart) {
+                return;
+            }
+        } else if (choice == "L" || choice == "l") {
+            if (loadGameStateFromFile(
+                    "out/savegame.txt", playerFloor, playerRoom,
+                    energy, time, score, inventory, inventoryCount,
+                    objectives, emergencyTripsLeft, roomEntities, entityCounts)) {
+                loadedSavedGame = true;
+                choiceMade = true;
+                cout << "Game loaded from out/savegame.txt.\n";
+            } else {
+                cout << "Could not load out/savegame.txt. Choose N to start a new game or L to retry.\n";
+            }
+        } else {
+            cout << "Choose N for a new game or L to load a saved game.\n";
+        }
+    }
+
+    int selectedRoom = 1;
+    if (!loadedSavedGame) {
+        cout << "Choose a starting room on floor 1 (1 to 4): ";
+        if (!(cin >> selectedRoom)) {
+            cout << "Input ended before a starting room was selected.\n";
+            return;
+        }
         while (selectedRoom < 1 || selectedRoom > ROOMS_PER_FLOOR ||
                !validateStartingRoom(1, selectedRoom, horizontalConn)) {
             cout << "Invalid room. Choose 1, 2, 3, or 4: ";
@@ -581,22 +637,19 @@ void runSimulation(int& playerFloor, int& playerRoom,
             cin.ignore(1000, '\n');
             if (!(cin >> selectedRoom)) {
                 cout << "Input ended before a starting room was selected.\n";
-                canStart = false;
-                objectives[OBJ_MISSION_FAILED] = true;
-                break;
+                return;
             }
         }
-    }
 
-    if (canStart) {
         playerFloor = 1;
         playerRoom = selectedRoom;
+        cout << "\nStarting at F" << playerFloor << "-R" << playerRoom << ".\n";
+    } else {
+        cout << "\nResuming saved game at F" << playerFloor << "-R"
+             << playerRoom << ".\n";
     }
 
-    cout << "\nStarting at F" << playerFloor << "-R" << playerRoom << ".\n";
-    if (canStart) {
-        printCommandHelp();
-    }
+    printCommandHelp();
 
     bool running = true;
     bool quitRequested = false;
