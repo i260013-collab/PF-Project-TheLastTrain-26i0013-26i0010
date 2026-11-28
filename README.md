@@ -26,7 +26,7 @@ At startup, enter `N` to start a new game and choose a starting room, or `L` to 
 - `collect SYMBOL`: Collect an item from the current room
 - `use SYMBOL`: Use an item in inventory
 - `cabinet 427`: Enter the cabinet code
-- `status`: Show objectives
+- `status`: Show location, resources, score, inventory, emergency trips, and objectives
 - `map`: Show the building map
 - `objectives`: Show the objective checklist
 - `save`: Save to `out/savegame.txt`
@@ -39,11 +39,11 @@ At startup, enter `N` to start a new game and choose a starting room, or `L` to 
 Build the game first, then run these commands from the project folder:
 
 ```bash
+./last_train < data/test-clues.txt
 ./last_train < data/test-invalid-actions.txt
 ./last_train < data/test-locked-door.txt
-./last_train < data/test-clue-inspection.txt
 ./last_train < data/test-save-load.txt
-./last_train < data/test-load-saved-game.txt
+./last_train < data/test-load-game.txt
 ./last_train < data/test-cabinet.txt
 ./last_train < data/test-train-not-ready.txt
 ./last_train < data/test-train-victory.txt
@@ -53,3 +53,19 @@ Build the game first, then run these commands from the project folder:
 - The cabinet test needs to run before the train-not-ready test. The train-not-ready test checks that the train will not leave before the rescues are complete.
 - The train-victory test starts a new game and plays through to the end. It collects the toolkit and energy pack to restore Energy, and the observation token to restore Time. Before leaving, it shows the objectives and saves the game.
 - The victory test writes a completed sample report to `out/game_summary.txt`. Its save file is from just before departure, so the win can be replayed.
+
+## Verify Deterministic File Outputs
+
+Run the victory test twice and compare the files it creates:
+
+```bash
+./last_train < data/test-train-victory.txt
+cp out/game_summary.txt summary1.txt
+cp out/savegame.txt save1.txt
+
+./last_train < data/test-train-victory.txt
+diff summary1.txt out/game_summary.txt
+diff save1.txt out/savegame.txt
+```
+
+No output from `diff` means the files match.
