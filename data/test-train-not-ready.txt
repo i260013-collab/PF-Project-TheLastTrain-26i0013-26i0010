@@ -1,0 +1,6 @@
+L
+move 5 2
+use ^
+objectives
+save
+quit
