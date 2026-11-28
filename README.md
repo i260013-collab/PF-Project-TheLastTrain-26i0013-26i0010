@@ -19,6 +19,8 @@ g++ -std=c++17 -Wall -Wextra -Iinclude src/core/*.cpp -o last_train
 
 ## Commands
 
+At startup, enter `N` to start a new game and choose a starting room, or `L` to resume `out/savegame.txt` without choosing a room.
+
 - `move F R`: Move to a floor and room
 - `inspect`: Inspect the current room
 - `collect SYMBOL`: Collect an item from the current room
@@ -31,3 +33,23 @@ g++ -std=c++17 -Wall -Wextra -Iinclude src/core/*.cpp -o last_train
 - `load`: Load from `out/savegame.txt`
 - `help`: Show the command list
 - `quit`: End the game
+
+## Input Test Files
+
+Build the game first, then run these commands from the project folder:
+
+```bash
+./last_train < data/test-invalid-actions.txt
+./last_train < data/test-locked-door.txt
+./last_train < data/test-clue-inspection.txt
+./last_train < data/test-save-load.txt
+./last_train < data/test-load-saved-game.txt
+./last_train < data/test-cabinet.txt
+./last_train < data/test-train-not-ready.txt
+./last_train < data/test-train-victory.txt
+```
+
+- The save/load test needs to run before the startup-load test.
+- The cabinet test needs to run before the train-not-ready test. The train-not-ready test checks that the train will not leave before the rescues are complete.
+- The train-victory test starts a new game and plays through to the end. It collects the toolkit and energy pack to restore Energy, and the observation token to restore Time. Before leaving, it shows the objectives and saves the game.
+- The victory test writes a completed sample report to `out/game_summary.txt`. Its save file is from just before departure, so the win can be replayed.
